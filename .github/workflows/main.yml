@@ -1,0 +1,60 @@
+
+name: Build ReplayMod Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: replaymod-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compile Minecraft 1.20.1
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+
+      - name: Verify Java
+        run: java -version
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Make Gradle executable
+        run: chmod +x ./gradlew
+
+      - name: Compile ReplayMod
+        run: ./gradlew :1.20.1:bundleJar --no-daemon --no-parallel --max-workers=2 --stacktrace -Dorg.gradle.jvmargs=-Xmx5G
+
+      - name: Upload compiled JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReplayMod-Android-1.20.1
+          path: versions/1.20.1/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
+          
